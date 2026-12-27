@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
             controller?.let {
                 it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
                 it.systemBarsBehavior =
-                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPING
+                    WindowInsetsController.BEHAVIOR_SHOW_BARS_BY_SWIPE
             }
         } else {
             @Suppress("DEPRECATION")
