@@ -73,9 +73,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "## Build failure log (tail)" > /tmp/issue-body.md
+          echo "## Kotlin/compiler errors" > /tmp/issue-body.md
           echo '```' >> /tmp/issue-body.md
-          tail -n 120 android/build.log >> /tmp/issue-body.md || echo "(no build log)" >> /tmp/issue-body.md
+          grep -E "^e: |error:|FAILED|What went wrong" android/build.log | head -n 60 >> /tmp/issue-body.md || echo "(none found)" >> /tmp/issue-body.md
+          echo '```' >> /tmp/issue-body.md
+          echo "" >> /tmp/issue-body.md
+          echo "## Build log (tail)" >> /tmp/issue-body.md
+          echo '```' >> /tmp/issue-body.md
+          tail -n 60 android/build.log >> /tmp/issue-body.md || echo "(no build log)" >> /tmp/issue-body.md
           echo '```' >> /tmp/issue-body.md
           gh issue create --title "🔧 Build failure — needs investigation" --body-file /tmp/issue-body.md || true
 
