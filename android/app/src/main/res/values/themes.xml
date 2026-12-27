@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.EmberfallDepths" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+    <style name="Theme.EmberfallDepths" parent="Theme.AppCompat.DayNight.DarkActionBar">
         <item name="colorPrimary">#D4AF37</item>
-        <item name="colorPrimaryVariant">#8A7326</item>
-        <item name="colorOnPrimary">#1A1A2E</item>
-        <item name="colorSecondary">#C0392B</item>
+        <item name="colorPrimaryDark">#050508</item>
+        <item name="colorAccent">#C0392B</item>
         <item name="android:windowBackground">#050508</item>
         <item name="android:statusBarColor">#050508</item>
         <item name="android:navigationBarColor">#050508</item>
