@@ -1,0 +1,89 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [main, 'arena/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install TypeScript & compile game
+        run: |
+          npm install --no-audit --no-fund
+          npx tsc
+          echo "Compiled JS files:"
+          ls -la js/
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept SDK licenses & install components
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Generate Gradle wrapper
+        working-directory: android
+        run: gradle wrapper --gradle-version 8.7 --no-daemon
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Locate APK
+        run: |
+          find android -name "*.apk" -type f
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/*.apk dist/EmberfallDepths-debug.apk
+          ls -la dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EmberfallDepths-APK
+          path: dist/EmberfallDepths-debug.apk
+          retention-days: 90
+
+      - name: Create GitHub Release (on tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/EmberfallDepths-debug.apk
+          name: Emberfall Depths ${{ github.ref_name }}
+          body: |
+            ## 🔥 Emberfall Depths ${{ github.ref_name }}
+
+            A dark fantasy roguelike dungeon crawler. Descend 10 floors,
+            slay 14 monster types, loot legendary gear, master 10 spells,
+            and destroy the Ember Dragon.
+
+            ### Install
+            Download `EmberfallDepths-debug.apk`, install it on your Android
+            device (allow "install unknown apps" if prompted), and delve.
+
+            ### Controls
+            - Left thumb: virtual joystick to move
+            - Right buttons: attack, dodge, block, interact
+            - Also fully playable in a browser via `index.html`
+          draft: false
+          prerelease: false

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Flame -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M54,18c-4,10 -12,14 -12,26 0,8 5,14 12,14s12,-6 12,-14c0,-12 -8,-16 -12,-26z" />
+    <!-- Inner flame -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M54,34c-2,6 -7,8 -7,15 0,5 3,8 7,8s7,-3 7,-8c0,-7 -5,-9 -7,-15z" />
+    <!-- Ember sparks -->
+    <path
+        android:fillColor="#FF9F43"
+        android:pathData="M30,30l3,3 -3,3 -3,-3z" />
+    <path
+        android:fillColor="#FF9F43"
+        android:pathData="M78,26l3,3 -3,3 -3,-3z" />
+    <path
+        android:fillColor="#FF9F43"
+        android:pathData="M82,48l2.5,2.5 -2.5,2.5 -2.5,-2.5z" />
+    <path
+        android:fillColor="#FF9F43"
+        android:pathData="M26,52l2.5,2.5 -2.5,2.5 -2.5,-2.5z" />
+    <!-- Ground line -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M28,78h52v4h-52z" />
+</vector>

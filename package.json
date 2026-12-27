@@ -1,0 +1,14 @@
+{
+  "name": "emberfall-depths",
+  "version": "1.0.0",
+  "description": "Emberfall Depths — a dark fantasy roguelike dungeon crawler. TypeScript game engine wrapped in a native Kotlin Android app.",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
