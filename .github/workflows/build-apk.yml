@@ -67,6 +67,17 @@ jobs:
           path: android/build.log
           retention-days: 14
 
+      - name: Report build failure as issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "## Build failure log (tail)" > /tmp/issue-body.md
+          echo '```' >> /tmp/issue-body.md
+          tail -n 120 android/build.log >> /tmp/issue-body.md || echo "(no build log)" >> /tmp/issue-body.md
+          echo '```' >> /tmp/issue-body.md
+          gh issue create --title "🔧 Build failure — needs investigation" --body-file /tmp/issue-body.md || true
+
       - name: Locate APK
         run: |
           find android -name "*.apk" -type f
