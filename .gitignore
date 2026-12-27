@@ -8,7 +8,6 @@ android/build/
 android/local.properties
 *.iml
 .idea/
-android/app/src/main/assets/www/
 
 # Compiled APKs
 *.apk

@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emberfall Depths — A Roguelike Dungeon Crawler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   EMBERFALL DEPTHS — Global Styles
+   ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --gold: #d4af37;
+    --gold-bright: #ffd700;
+    --gold-dim: #8a7326;
+    --blood: #c0392b;
+    --blood-bright: #e74c3c;
+    --mana: #3498db;
+    --mana-bright: #5dade2;
+    --stamina: #27ae60;
+    --stamina-bright: #2ecc71;
+    --parchment: #e8d5a3;
+    --parchment-dim: #b8a678;
+    --stone-dark: #1a1a2e;
+    --stone-mid: #16213e;
+    --stone-light: #0f3460;
+    --panel-bg: rgba(10, 10, 20, 0.92);
+    --panel-border: #3a3a5c;
+    --text: #d5d8dc;
+    --text-dim: #8a8f98;
+    --rarity-common: #bdc3c7;
+    --rarity-uncommon: #2ecc71;
+    --rarity-rare: #3498db;
+    --rarity-epic: #9b59b6;
+    --rarity-legendary: #e67e22;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050508;
+    font-family: 'IM Fell English', Georgia, 'Times New Roman', serif;
+    color: var(--text);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at center, #0a0a14 0%, #050508 70%);
+}
+
+/* ---------- Canvas ---------- */
+#game-canvas {
+    display: block;
+    background: #000;
+    box-shadow: 0 0 60px rgba(0,0,0,0.9), 0 0 120px rgba(212,175,55,0.05);
+    border: 2px solid #2a2a3e;
+    image-rendering: auto;
+    cursor: crosshair;
+}
+
+/* ---------- Generic Screen Overlay ---------- */
+.screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 3, 8, 0.82);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    animation: screenFadeIn 0.25s ease-out;
+}
+.screen.active { display: flex; }
+
+@keyframes screenFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.panel {
+    background: var(--panel-bg);
+    border: 2px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 28px 36px;
+    max-width: 90vw;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8), inset 0 0 60px rgba(0,0,0,0.5);
+    position: relative;
+}
+.panel::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(212,175,55,0.15);
+    border-radius: 5px;
+    pointer-events: none;
+}
+.panel::-webkit-scrollbar { width: 8px; }
+.panel::-webkit-scrollbar-track { background: #111; }
+.panel::-webkit-scrollbar-thumb { background: #3a3a5c; border-radius: 4px; }
+
+.panel h1, .panel h2, .panel h3 {
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--gold);
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: 0 0 12px rgba(212,175,55,0.4);
+}
+.panel h1 { font-size: 2.4em; margin-bottom: 8px; }
+.panel h2 { font-size: 1.6em; margin-bottom: 16px; }
+.panel h3 { font-size: 1.15em; margin: 16px 0 8px; text-align: left; }
+
+.panel p { line-height: 1.55; margin-bottom: 10px; color: var(--parchment); }
+.panel .dim { color: var(--text-dim); font-size: 0.9em; }
+
+/* ---------- Buttons ---------- */
+.btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 12px 24px;
+    background: linear-gradient(180deg, #2a2a44 0%, #1a1a2e 100%);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    color: var(--parchment);
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 1em;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+    position: relative;
+}
+.btn:hover {
+    background: linear-gradient(180deg, #3a3a5c 0%, #2a2a44 100%);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+    box-shadow: 0 0 16px rgba(212,175,55,0.25);
+    transform: translateY(-1px);
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+    background: linear-gradient(180deg, #5c4a1a 0%, #3a2f0e 100%);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+}
+.btn.primary:hover {
+    background: linear-gradient(180deg, #7a6220 0%, #5c4a1a 100%);
+    box-shadow: 0 0 24px rgba(212,175,55,0.45);
+}
+.btn.danger { border-color: #7a2a2a; }
+.btn.danger:hover { border-color: var(--blood-bright); color: #ff8a7a; box-shadow: 0 0 16px rgba(231,76,60,0.3); }
+.btn.small { padding: 7px 14px; font-size: 0.82em; width: auto; display: inline-block; margin: 3px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+
+/* ---------- Main Menu ---------- */
+#screen-menu { background: rgba(3,3,8,0.55); }
+#menu-container { text-align: center; max-width: 520px; width: 92vw; }
+#game-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 3.4em;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 6px;
+    text-shadow: 0 0 30px rgba(212,175,55,0.5), 0 4px 0 #5c4a1a, 0 8px 24px rgba(0,0,0,0.8);
+    margin-bottom: 2px;
+    animation: titleGlow 3s ease-in-out infinite;
+}
+@keyframes titleGlow {
+    0%, 100% { text-shadow: 0 0 30px rgba(212,175,55,0.5), 0 4px 0 #5c4a1a, 0 8px 24px rgba(0,0,0,0.8); }
+    50% { text-shadow: 0 0 50px rgba(212,175,55,0.8), 0 4px 0 #5c4a1a, 0 8px 24px rgba(0,0,0,0.8); }
+}
+#game-subtitle {
+    font-style: italic;
+    color: var(--parchment-dim);
+    font-size: 1.1em;
+    margin-bottom: 26px;
+    letter-spacing: 1px;
+}
+#menu-buttons { margin: 0 auto; max-width: 340px; }
+#menu-footer { margin-top: 22px; font-size: 0.85em; color: var(--text-dim); }
+#menu-footer span { color: var(--gold-dim); }
+
+/* ---------- HUD ---------- */
+#hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+}
+#hud.active { display: block; }
+
+#hud-topleft {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 300px;
+}
+.bar-container {
+    position: relative;
+    height: 20px;
+    margin-bottom: 5px;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid #444;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.bar-fill {
+    height: 100%;
+    transition: width 0.18s ease-out;
+    position: relative;
+}
+.bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, transparent 50%, rgba(0,0,0,0.25) 100%);
+}
+.bar-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78em;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    letter-spacing: 1px;
+    z-index: 2;
+}
+#hp-fill { background: linear-gradient(90deg, #7a1f1f, var(--blood-bright)); }
+#hp-fill.low { animation: lowHpPulse 0.7s ease-in-out infinite; }
+@keyframes lowHpPulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.7); }
+}
+#mp-fill { background: linear-gradient(90deg, #1a4a7a, var(--mana-bright)); }
+#sp-fill { background: linear-gradient(90deg, #1a5c2e, var(--stamina-bright)); }
+#sp-container { height: 13px; }
+#xp-container { height: 9px; margin-top: 4px; }
+#xp-fill { background: linear-gradient(90deg, #8a7326, var(--gold-bright)); }
+
+#hud-stats {
+    display: flex;
+    gap: 14px;
+    margin-top: 6px;
+    font-size: 0.92em;
+    color: var(--parchment);
+    text-shadow: 0 1px 3px #000;
+}
+#hud-stats .stat-icon { color: var(--gold); margin-right: 4px; }
+#hud-level { color: var(--gold-bright); font-weight: bold; }
+
+#hud-topright {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    text-align: right;
+}
+#minimap-frame {
+    width: 190px;
+    height: 150px;
+    border: 2px solid #3a3a5c;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.75);
+    overflow: hidden;
+    margin-left: auto;
+}
+#minimap { width: 100%; height: 100%; display: block; }
+#hud-floor {
+    margin-top: 6px;
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--gold);
+    font-size: 0.95em;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 3px #000;
+}
+#hud-objective {
+    margin-top: 4px;
+    font-size: 0.85em;
+    color: var(--parchment-dim);
+    font-style: italic;
+    text-shadow: 0 1px 3px #000;
+    max-width: 260px;
+    margin-left: auto;
+}
+
+#hud-bottomleft {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+.slot {
+    width: 52px;
+    height: 52px;
+    background: rgba(0,0,0,0.72);
+    border: 2px solid #3a3a5c;
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5em;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+.slot:hover { border-color: var(--gold-dim); }
+.slot .slot-key {
+    position: absolute;
+    top: 1px;
+    left: 3px;
+    font-size: 0.62em;
+    color: var(--text-dim);
+    font-family: sans-serif;
+    font-weight: bold;
+}
+.slot .slot-count {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 0.72em;
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 1px 2px #000;
+    font-family: sans-serif;
+}
+.slot .slot-cd {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85em;
+    color: #fff;
+    font-family: sans-serif;
+    font-weight: bold;
+}
+.slot.empty { opacity: 0.45; font-size: 0.9em; color: var(--text-dim); }
+.slot.no-mana { border-color: #7a2a2a; }
+.slot-label {
+    position: absolute;
+    bottom: -16px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.6em;
+    color: var(--text-dim);
+    font-family: sans-serif;
+}
+
+#hud-buffs {
+    position: absolute;
+    bottom: 84px;
+    left: 14px;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    max-width: 320px;
+}
+.buff-icon {
+    width: 34px;
+    height: 34px;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05em;
+    position: relative;
+}
+.buff-icon .buff-timer {
+    position: absolute;
+    bottom: -1px;
+    right: 2px;
+    font-size: 0.55em;
+    color: #fff;
+    font-family: sans-serif;
+    text-shadow: 0 1px 2px #000;
+}
+
+#hud-quest {
+    position: absolute;
+    top: 190px;
+    right: 14px;
+    width: 250px;
+    background: rgba(0,0,0,0.55);
+    border-left: 3px solid var(--gold-dim);
+    padding: 8px 10px;
+    font-size: 0.85em;
+}
+#hud-quest .quest-name { color: var(--gold); font-family: 'Cinzel', Georgia, serif; font-size: 0.9em; }
+#hud-quest .quest-progress { color: var(--parchment); }
+#hud-quest .quest-reward { color: var(--text-dim); font-size: 0.85em; }
+
+#boss-bar-container {
+    position: absolute;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 520px;
+    max-width: 80vw;
+    display: none;
+    text-align: center;
+}
+#boss-bar-container.active { display: block; }
+#boss-name {
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--blood-bright);
+    font-size: 1.15em;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(231,76,60,0.6), 0 2px 3px #000;
+    margin-bottom: 4px;
+}
+#boss-bar {
+    height: 16px;
+    background: rgba(0,0,0,0.8);
+    border: 1px solid var(--blood);
+    border-radius: 3px;
+    overflow: hidden;
+}
+#boss-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7a1f1f, var(--blood-bright));
+    transition: width 0.15s ease-out;
+}
+
+#interact-prompt {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    border: 1px solid var(--gold-dim);
+    padding: 7px 18px;
+    border-radius: 4px;
+    font-size: 0.95em;
+    color: var(--parchment);
+    display: none;
+    white-space: nowrap;
+}
+#interact-prompt .key {
+    display: inline-block;
+    background: #2a2a44;
+    border: 1px solid #555;
+    border-radius: 3px;
+    padding: 0 6px;
+    margin-right: 6px;
+    font-family: sans-serif;
+    font-size: 0.85em;
+    color: #fff;
+}
+
+#message-log {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    width: 340px;
+    max-height: 180px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+.log-line {
+    font-size: 0.82em;
+    color: var(--parchment-dim);
+    text-shadow: 0 1px 2px #000;
+    margin-top: 2px;
+    animation: logFade 0.3s ease-out;
+}
+.log-line.gold { color: var(--gold); }
+.log-line.bad { color: #ff8a7a; }
+.log-line.good { color: #7ee2a0; }
+.log-line.info { color: #8ec8e8; }
+@keyframes logFade {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- Tooltip ---------- */
+#tooltip {
+    position: fixed;
+    display: none;
+    z-index: 300;
+    background: rgba(8, 8, 16, 0.96);
+    border: 1px solid var(--gold-dim);
+    border-radius: 5px;
+    padding: 12px 14px;
+    max-width: 300px;
+    pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    font-size: 0.88em;
+}
+#tooltip .tt-name { font-family: 'Cinzel', Georgia, serif; font-size: 1.05em; margin-bottom: 2px; }
+#tooltip .tt-type { font-size: 0.8em; color: var(--text-dim); margin-bottom: 6px; font-style: italic; }
+#tooltip .tt-stat { color: var(--parchment); line-height: 1.45; }
+#tooltip .tt-stat .good { color: #7ee2a0; }
+#tooltip .tt-stat .bad { color: #ff8a7a; }
+#tooltip .tt-desc { color: var(--text-dim); font-style: italic; margin-top: 6px; font-size: 0.9em; }
+#tooltip .tt-sell { color: var(--gold); margin-top: 6px; font-size: 0.85em; }
+
+/* ---------- Toasts ---------- */
+#toasts {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+.toast {
+    background: rgba(8, 8, 16, 0.92);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    padding: 9px 22px;
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--gold-bright);
+    letter-spacing: 1px;
+    font-size: 0.95em;
+    animation: toastIn 0.3s ease-out, toastOut 0.5s ease-in 3.4s forwards;
+    box-shadow: 0 0 20px rgba(212,175,55,0.2);
+    white-space: nowrap;
+}
+.toast.bad { border-color: var(--blood); color: #ff8a7a; }
+.toast.good { border-color: var(--stamina); color: #7ee2a0; }
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(-14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toastOut {
+    to { opacity: 0; transform: translateY(-10px); }
+}
+
+/* ---------- Inventory ---------- */
+#inventory-layout { display: flex; gap: 24px; min-width: 640px; }
+#inventory-grid-wrap { flex: 1; }
+#inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 58px);
+    gap: 5px;
+    margin-top: 10px;
+}
+.inv-slot {
+    width: 58px;
+    height: 58px;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid #2a2a44;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6em;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.12s, transform 0.12s;
+}
+.inv-slot:hover { border-color: var(--gold-dim); transform: scale(1.05); }
+.inv-slot.selected { border-color: var(--gold); box-shadow: 0 0 10px rgba(212,175,55,0.3); }
+.inv-slot .inv-count {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 0.65em;
+    color: #fff;
+    font-family: sans-serif;
+    font-weight: bold;
+    text-shadow: 0 1px 2px #000;
+}
+.inv-slot.rarity-0 { border-color: #3a3a3a; }
+.inv-slot.rarity-1 { border-color: #1e5c34; }
+.inv-slot.rarity-2 { border-color: #1e4a7a; }
+.inv-slot.rarity-3 { border-color: #5c2e7a; }
+.inv-slot.rarity-4 { border-color: #a05c1e; box-shadow: 0 0 8px rgba(230,126,34,0.35); }
+
+#inventory-details {
+    width: 260px;
+    border-left: 1px solid #2a2a44;
+    padding-left: 22px;
+}
+#inventory-details .detail-name { font-family: 'Cinzel', Georgia, serif; font-size: 1.15em; margin-bottom: 2px; }
+#inventory-details .detail-type { color: var(--text-dim); font-style: italic; font-size: 0.88em; margin-bottom: 10px; }
+#inventory-details .detail-stat { line-height: 1.6; color: var(--parchment); font-size: 0.92em; }
+#inventory-details .detail-actions { margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+#equipment-summary { margin-top: 16px; font-size: 0.88em; color: var(--parchment-dim); line-height: 1.7; }
+#equipment-summary .eq-slot { color: var(--gold); }
+
+/* ---------- Character Screen ---------- */
+#character-layout { display: flex; gap: 30px; min-width: 560px; }
+#character-stats { flex: 1; }
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    margin: 3px 0;
+    background: rgba(255,255,255,0.03);
+    border-radius: 3px;
+    font-size: 0.95em;
+}
+.stat-row .stat-name { color: var(--parchment); }
+.stat-row .stat-val { color: var(--gold-bright); font-weight: bold; margin-right: 8px; }
+.stat-row .stat-bonus { color: #7ee2a0; font-size: 0.85em; }
+.stat-row .stat-desc { color: var(--text-dim); font-size: 0.8em; }
+#character-right { width: 250px; }
+#skill-points-banner {
+    text-align: center;
+    padding: 10px;
+    background: rgba(212,175,55,0.12);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    color: var(--gold-bright);
+    font-family: 'Cinzel', Georgia, serif;
+    display: none;
+}
+#skill-points-banner.active { display: block; }
+.spell-list-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 3px;
+    margin: 3px 0;
+    font-size: 0.9em;
+}
+.spell-list-item .spell-cost { color: var(--mana-bright); font-size: 0.85em; }
+
+/* ---------- Help Screen ---------- */
+#help-content { max-width: 640px; }
+.help-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.help-table td { padding: 5px 10px; border-bottom: 1px solid #22223a; font-size: 0.92em; }
+.help-table td:first-child { width: 180px; }
+.key-badge {
+    display: inline-block;
+    background: #2a2a44;
+    border: 1px solid #555;
+    border-bottom-width: 3px;
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-family: sans-serif;
+    font-size: 0.82em;
+    color: #fff;
+    margin-right: 4px;
+}
+
+/* ---------- Level Up ---------- */
+#levelup-choices { display: flex; gap: 14px; margin-top: 18px; }
+.levelup-choice {
+    flex: 1;
+    background: rgba(255,255,255,0.03);
+    border: 2px solid #3a3a5c;
+    border-radius: 6px;
+    padding: 18px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.levelup-choice:hover {
+    border-color: var(--gold);
+    background: rgba(212,175,55,0.08);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+}
+.levelup-choice .choice-icon { font-size: 2.2em; margin-bottom: 8px; }
+.levelup-choice .choice-name { font-family: 'Cinzel', Georgia, serif; color: var(--gold); margin-bottom: 6px; }
+.levelup-choice .choice-desc { font-size: 0.85em; color: var(--parchment-dim); }
+
+/* ---------- Shop ---------- */
+#shop-items { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.shop-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #2a2a44;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.12s;
+}
+.shop-item:hover { border-color: var(--gold-dim); background: rgba(212,175,55,0.06); }
+.shop-item .shop-icon { font-size: 1.7em; }
+.shop-item .shop-info { flex: 1; }
+.shop-item .shop-name { font-size: 0.95em; }
+.shop-item .shop-desc { font-size: 0.8em; color: var(--text-dim); }
+.shop-item .shop-price { color: var(--gold); font-weight: bold; white-space: nowrap; }
+.shop-item.sold { opacity: 0.4; cursor: default; }
+
+/* ---------- Game Over / Victory ---------- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 30px;
+    margin: 16px 0;
+    font-size: 0.95em;
+}
+.stats-grid .sg-label { color: var(--text-dim); }
+.stats-grid .sg-value { color: var(--gold-bright); text-align: right; font-weight: bold; }
+#gameover-title { color: var(--blood-bright); text-shadow: 0 0 30px rgba(231,76,60,0.5); }
+#victory-title { color: var(--gold-bright); }
+
+/* ---------- Damage Vignette / Fade ---------- */
+#damage-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(180,20,20,0.55) 100%);
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+#heal-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(46,204,113,0.3) 100%);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+#fade {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 500;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+}
+#fade.active { opacity: 1; pointer-events: all; }
+
+/* ---------- Loading / Splash ---------- */
+#splash {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #050508;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s;
+}
+#splash.hidden { opacity: 0; pointer-events: none; }
+#splash .splash-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2em;
+    color: var(--gold);
+    letter-spacing: 4px;
+    animation: titleGlow 2s ease-in-out infinite;
+}
+#splash .splash-sub { color: var(--text-dim); margin-top: 10px; font-style: italic; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+    #hud-topleft { width: 220px; }
+    #minimap-frame { width: 140px; height: 110px; }
+    #hud-quest { display: none; }
+    #inventory-layout, #character-layout { min-width: 0; flex-direction: column; }
+    #inventory-details { width: 100%; border-left: none; padding-left: 0; border-top: 1px solid #2a2a44; padding-top: 14px; }
+    #character-right { width: 100%; }
+    #game-title { font-size: 2.2em; }
+    #boss-bar-container { width: 90vw; }
+    #message-log { width: 240px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud">
+        <div id="hud-topleft">
+            <div class="bar-container" id="hp-container">
+                <div class="bar-fill" id="hp-fill"></div>
+                <div class="bar-text" id="hp-text">100 / 100</div>
+            </div>
+            <div class="bar-container" id="mp-container">
+                <div class="bar-fill" id="mp-fill"></div>
+                <div class="bar-text" id="mp-text">50 / 50</div>
+            </div>
+            <div class="bar-container" id="sp-container">
+                <div class="bar-fill" id="sp-fill"></div>
+                <div class="bar-text" id="sp-text">100</div>
+            </div>
+            <div class="bar-container" id="xp-container">
+                <div class="bar-fill" id="xp-fill"></div>
+            </div>
+            <div id="hud-stats">
+                <span><span class="stat-icon">⭐</span><span id="hud-level">Lv 1</span></span>
+                <span><span class="stat-icon">🪙</span><span id="hud-gold">0</span></span>
+                <span><span class="stat-icon">💀</span><span id="hud-kills">0</span></span>
+            </div>
+        </div>
+
+        <div id="hud-topright">
+            <div id="minimap-frame"><canvas id="minimap" width="190" height="150"></canvas></div>
+            <div id="hud-floor">Floor 1 — The Sunken Crypt</div>
+            <div id="hud-objective">Find the stairs down</div>
+        </div>
+
+        <div id="hud-quest">
+            <div class="quest-name" id="quest-name">—</div>
+            <div class="quest-progress" id="quest-progress">—</div>
+            <div class="quest-reward" id="quest-reward">—</div>
+        </div>
+
+        <div id="hud-bottomleft">
+            <div class="slot" id="slot-potion-hp" title="Health Potion (Q)"><span class="slot-key">Q</span><span class="slot-icon">🧪</span><span class="slot-count" id="count-potion-hp">3</span></div>
+            <div class="slot" id="slot-potion-mp" title="Mana Potion (R)"><span class="slot-key">R</span><span class="slot-icon">🔮</span><span class="slot-count" id="count-potion-mp">2</span></div>
+            <div class="slot" id="slot-potion-sp" title="Stamina Potion (F)"><span class="slot-key">F</span><span class="slot-icon">⚡</span><span class="slot-count" id="count-potion-sp">1</span></div>
+            <div class="slot" id="slot-spell-0" title="Spell 1"><span class="slot-key">1</span><span class="slot-icon">✨</span><span class="slot-cd"></span></div>
+            <div class="slot" id="slot-spell-1" title="Spell 2"><span class="slot-key">2</span><span class="slot-icon">✨</span><span class="slot-cd"></span></div>
+            <div class="slot" id="slot-spell-2" title="Spell 3"><span class="slot-key">3</span><span class="slot-icon">✨</span><span class="slot-cd"></span></div>
+            <div class="slot" id="slot-spell-3" title="Spell 4"><span class="slot-key">4</span><span class="slot-icon">✨</span><span class="slot-cd"></span></div>
+        </div>
+
+        <div id="hud-buffs"></div>
+
+        <div id="boss-bar-container">
+            <div id="boss-name">BOSS</div>
+            <div id="boss-bar"><div id="boss-fill"></div></div>
+        </div>
+
+        <div id="interact-prompt"><span class="key">E</span><span id="interact-text">Open</span></div>
+
+        <div id="message-log"></div>
+    </div>
+
+    <!-- ============ MAIN MENU ============ -->
+    <div class="screen" id="screen-menu">
+        <div id="menu-container">
+            <div id="game-title">EMBERFALL</div>
+            <div id="game-subtitle">— Depths of the Sunken Realm —</div>
+            <div id="menu-buttons">
+                <button class="btn primary" id="btn-new-game">⚔️ &nbsp;New Expedition</button>
+                <button class="btn" id="btn-continue">📜 &nbsp;Continue</button>
+                <button class="btn" id="btn-howto">📖 &nbsp;How to Play</button>
+                <button class="btn" id="btn-achievements">🏆 &nbsp;Achievements</button>
+                <button class="btn" id="btn-settings">⚙️ &nbsp;Settings</button>
+            </div>
+            <div id="menu-footer">Delve <span>10 floors</span> · Slay <span>2 bosses</span> · Claim the <span>Sun Amulet</span></div>
+        </div>
+    </div>
+
+    <!-- ============ HELP ============ -->
+    <div class="screen" id="screen-help">
+        <div class="panel" id="help-content">
+            <h2>How to Play</h2>
+            <p>You are the last ember-bearer of a fallen order. Descend through ten cursed floors, slay the monsters that infest them, gather legendary loot, and destroy the <b>Ember Dragon</b> that guards the Sun Amulet.</p>
+            <h3>Controls</h3>
+            <table class="help-table">
+                <tr><td><span class="key-badge">W A S D</span> / <span class="key-badge">←↑↓→</span></td><td>Move</td></tr>
+                <tr><td><span class="key-badge">Mouse</span></td><td>Aim</td></tr>
+                <tr><td><span class="key-badge">Left Click</span> / <span class="key-badge">J</span></td><td>Attack (melee swing / shoot / cast)</td></tr>
+                <tr><td><span class="key-badge">Right Click</span> / <span class="key-badge">K</span> (hold)</td><td>Block</td></tr>
+                <tr><td><span class="key-badge">Space</span> / <span class="key-badge">Shift</span></td><td>Dodge roll (invincible)</td></tr>
+                <tr><td><span class="key-badge">1</span>–<span class="key-badge">4</span></td><td>Cast spell in slot</td></tr>
+                <tr><td><span class="key-badge">Q</span> <span class="key-badge">R</span> <span class="key-badge">F</span></td><td>Drink health / mana / stamina potion</td></tr>
+                <tr><td><span class="key-badge">E</span></td><td>Interact — chests, shrines, stairs, merchants</td></tr>
+                <tr><td><span class="key-badge">I</span></td><td>Inventory</td></tr>
+                <tr><td><span class="key-badge">C</span></td><td>Character &amp; stats</td></tr>
+                <tr><td><span class="key-badge">P</span> / <span class="key-badge">Esc</span></td><td>Pause</td></tr>
+                <tr><td><span class="key-badge">M</span></td><td>Mute audio</td></tr>
+            </table>
+            <h3>Tips</h3>
+            <p>• Dodge rolls make you briefly invincible — time them to avoid boss attacks.<br>
+            • Blocking drains stamina but reduces damage by 70%.<br>
+            • Break barrels for loot. Some explode. You have been warned.<br>
+            • Locked doors need keys — find them in chests and from elite monsters.<br>
+            • Shrines restore health and mana. Use them wisely.<br>
+            • Every 5th floor a boss awaits. Kill it to open the way down.<br>
+            • Gold buys better gear from wandering merchants.</p>
+            <div class="btn-row"><button class="btn" id="btn-help-back">Back</button></div>
+        </div>
+    </div>
+
+    <!-- ============ ACHIEVEMENTS ============ -->
+    <div class="screen" id="screen-achievements">
+        <div class="panel" style="min-width:520px;">
+            <h2>🏆 Achievements</h2>
+            <div id="achievements-list"></div>
+            <div class="btn-row"><button class="btn" id="btn-achievements-back">Back</button></div>
+        </div>
+    </div>
+
+    <!-- ============ SETTINGS ============ -->
+    <div class="screen" id="screen-settings">
+        <div class="panel" style="min-width:420px;">
+            <h2>Settings</h2>
+            <div class="stat-row"><span class="stat-name">Music</span><button class="btn small" id="btn-toggle-music">On</button></div>
+            <div class="stat-row"><span class="stat-name">Sound Effects</span><button class="btn small" id="btn-toggle-sfx">On</button></div>
+            <div class="stat-row"><span class="stat-name">Screen Shake</span><button class="btn small" id="btn-toggle-shake">On</button></div>
+            <div class="stat-row"><span class="stat-name">Damage Numbers</span><button class="btn small" id="btn-toggle-dmgnums">On</button></div>
+            <div class="stat-row"><span class="stat-name">Difficulty</span><button class="btn small" id="btn-cycle-difficulty">Normal</button></div>
+            <p class="dim" style="margin-top:14px;">Settings are saved automatically.</p>
+            <div class="btn-row"><button class="btn" id="btn-settings-back">Back</button></div>
+        </div>
+    </div>
+
+    <!-- ============ INVENTORY ============ -->
+    <div class="screen" id="screen-inventory">
+        <div class="panel">
+            <h2>🎒 Inventory</h2>
+            <div id="inventory-layout">
+                <div id="inventory-grid-wrap">
+                    <div id="inventory-grid"></div>
+                    <div id="equipment-summary"></div>
+                </div>
+                <div id="inventory-details">
+                    <div class="detail-name" id="detail-name">Select an item</div>
+                    <div class="detail-type" id="detail-type"></div>
+                    <div class="detail-stat" id="detail-stats"></div>
+                    <div class="detail-actions" id="detail-actions"></div>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button class="btn small" id="btn-inv-sort">Sort</button>
+                <button class="btn small" id="btn-inv-close">Close (I)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ CHARACTER ============ -->
+    <div class="screen" id="screen-character">
+        <div class="panel">
+            <h2>⚔️ Character</h2>
+            <div id="skill-points-banner">⭐ You have <span id="sp-count">0</span> skill points to spend!</div>
+            <div id="character-layout">
+                <div id="character-stats"></div>
+                <div id="character-right">
+                    <h3>Spells Known</h3>
+                    <div id="spell-list"></div>
+                    <h3>Resistances</h3>
+                    <div id="resist-list"></div>
+                </div>
+            </div>
+            <div class="btn-row"><button class="btn small" id="btn-char-close">Close (C)</button></div>
+        </div>
+    </div>
+
+    <!-- ============ PAUSE ============ -->
+    <div class="screen" id="screen-pause">
+        <div class="panel" style="min-width:340px;">
+            <h2>Paused</h2>
+            <button class="btn primary" id="btn-resume">Resume</button>
+            <button class="btn" id="btn-pause-inventory">Inventory</button>
+            <button class="btn" id="btn-pause-character">Character</button>
+            <button class="btn" id="btn-pause-save">Save Game</button>
+            <button class="btn" id="btn-pause-help">How to Play</button>
+            <button class="btn danger" id="btn-quit-menu">Abandon Expedition</button>
+        </div>
+    </div>
+
+    <!-- ============ LEVEL UP ============ -->
+    <div class="screen" id="screen-levelup">
+        <div class="panel" style="min-width:620px;">
+            <h2>⭐ Level Up!</h2>
+            <p style="text-align:center;">You have reached <b id="levelup-level">Level 2</b>. Choose a boon:</p>
+            <div id="levelup-choices"></div>
+        </div>
+    </div>
+
+    <!-- ============ SHOP ============ -->
+    <div class="screen" id="screen-shop">
+        <div class="panel" style="min-width:480px;">
+            <h2>🛒 Wandering Merchant</h2>
+            <p id="shop-greeting" style="text-align:center; font-style:italic;">"Fine wares, traveler. Gold first, questions later."</p>
+            <p style="text-align:center;">Your gold: <b style="color:var(--gold);" id="shop-gold">0</b> 🪙</p>
+            <div id="shop-items"></div>
+            <div class="btn-row"><button class="btn small" id="btn-shop-close">Leave (E)</button></div>
+        </div>
+    </div>
+
+    <!-- ============ GAME OVER ============ -->
+    <div class="screen" id="screen-gameover">
+        <div class="panel" style="min-width:460px;">
+            <h1 id="gameover-title">You Died</h1>
+            <p style="text-align:center; font-style:italic;" id="gameover-flavor">The depths claim another ember...</p>
+            <div class="stats-grid" id="gameover-stats"></div>
+            <button class="btn primary" id="btn-retry">Try Again</button>
+            <button class="btn" id="btn-gameover-menu">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- ============ VICTORY ============ -->
+    <div class="screen" id="screen-victory">
+        <div class="panel" style="min-width:460px;">
+            <h1 id="victory-title">Victory!</h1>
+            <p style="text-align:center; font-style:italic;">The Ember Dragon falls. The Sun Amulet is yours, and the realm breathes again.</p>
+            <div class="stats-grid" id="victory-stats"></div>
+            <button class="btn primary" id="btn-endless">Endless Mode (Delve Deeper)</button>
+            <button class="btn" id="btn-victory-menu">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- ============ Overlays ============ -->
+    <div id="tooltip"></div>
+    <div id="toasts"></div>
+    <div id="damage-vignette"></div>
+    <div id="heal-vignette"></div>
+    <div id="fade"></div>
+    <div id="splash">
+        <div class="splash-title">EMBERFALL DEPTHS</div>
+        <div class="splash-sub">Forging the dungeon...</div>
+    </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/dungeon.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/save.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

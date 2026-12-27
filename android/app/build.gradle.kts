@@ -45,19 +45,8 @@ android {
     }
 }
 
-// Copy the web game (index.html + compiled js/) into assets/www before the build
-val copyWebAssets = tasks.register<Copy>("copyWebAssets") {
-    val projectRoot = project.rootDir.parentFile
-    from(File(projectRoot, "index.html"))
-    from(File(projectRoot, "js"))
-    into(layout.projectDirectory.dir("src/main/assets/www"))
-    // Skip the copy if the web files don't exist (e.g. partial checkout)
-    onlyIf { File(projectRoot, "index.html").exists() }
-}
-
-tasks.named("preBuild") {
-    dependsOn(copyWebAssets)
-}
+// The web game (index.html + compiled js/) is committed under
+// app/src/main/assets/www/ and refreshed by CI after `npx tsc`.
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
